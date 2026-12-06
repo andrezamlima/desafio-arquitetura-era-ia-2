@@ -66,14 +66,14 @@ def ask(body: AskRequest,
             return {**response, "origin": origin}
 
         with tracer.start_as_current_span("cache.exact.lookup") as s:
-            cached = cache.get_exact(question)
+            cached = cache.get_exact(tenant_id, question)
             s.set_attribute("app.cache.hit", cached is not None)
         if cached is not None:
             return done(cached, "exact_cache")
 
         embedding = llm.embed([question])[0]
         with tracer.start_as_current_span("cache.semantic.lookup") as s:
-            semantic = cache.get_semantic(embedding)
+            semantic = cache.get_semantic(tenant_id, embedding)
             s.set_attribute("app.cache.hit", semantic is not None)
             s.set_attribute("app.cache.threshold", config.SEMANTIC_CACHE_THRESHOLD)
             if semantic is not None:
@@ -102,8 +102,8 @@ def ask(body: AskRequest,
         response = {"answer": answer, "sources": sources}
 
         with tracer.start_as_current_span("cache.store"):
-            cache.put_exact(question, response)
-            cache.put_semantic(question, embedding, response)
+            cache.put_exact(tenant_id, question, response)
+            cache.put_semantic(tenant_id, question, embedding, response)
 
         return done(response, "model")
 
