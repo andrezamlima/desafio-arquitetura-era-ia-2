@@ -51,4 +51,4 @@ Uma resposta construída com o registro do colaborador (`[source: colaborador]` 
 ## Correção
 
 - ADR: _pendente_
-- Itens da suíte: _pendente_
+- Itens da suíte: `inc02-saldo-ana-e-carlos`, `inc02-saldo-atualizado-no-hr`, `inc02-beneficios-de-cada-um` (estado na baseline: todos `FAIL`, ver `evals/baselines/v1-baseline.json`)

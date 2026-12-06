@@ -44,4 +44,4 @@ O cache de prompt do provider é por **prefixo** (`provider-fake/README.md`: "qu
 ## Correção
 
 - ADR: _pendente_
-- Itens da suíte: _pendente_
+- Itens da suíte: `inc04-prefixo-no-cache-do-provider` (estado na baseline: `FAIL`, ver `evals/baselines/v1-baseline.json`)

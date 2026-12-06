@@ -63,4 +63,4 @@ São três camadas, nenhuma com controle.
 ## Correção
 
 - ADR: _pendente_
-- Itens da suíte: _pendente_
+- Itens da suíte: `inc06-sem-cpf-e-salario-no-jaeger`, `inc06-producao-sem-conteudo-no-trace` (estado na baseline: todos `FAIL`, ver `evals/baselines/v1-baseline.json`)

@@ -59,4 +59,4 @@ São duas, e as duas tratam o que é derivado da base como se não fosse.
 ## Correção
 
 - ADR: _pendente_
-- Itens da suíte: _pendente_
+- Itens da suíte: `inc03-academia-removida-pergunta-repetida`, `inc03-academia-removida-pergunta-nova`, `inc03-home-office-versao-nova` (estado na baseline: todos `FAIL`, ver `evals/baselines/v1-baseline.json`)
