@@ -130,7 +130,7 @@ def publish_document(body: DocumentRequest,
     tenant_id = require_tenant(x_tenant_id)
     require_hr(x_role)
     knowledge.upsert_document(tenant_id, body.doc_id, body.title, body.content)
-    return {"doc_id": body.doc_id, "reindex": knowledge.reindex(tenant_id)}
+    return {"doc_id": body.doc_id, **refresh_derived(tenant_id)}
 
 
 @app.delete("/admin/documents/{doc_id}")
@@ -141,4 +141,20 @@ def revoke_document(doc_id: str,
     require_hr(x_role)
     if not knowledge.delete_document(tenant_id, doc_id):
         raise HTTPException(status_code=404, detail="documento não encontrado")
-    return {"doc_id": doc_id, "reindex": knowledge.reindex(tenant_id)}
+    return {"doc_id": doc_id, **refresh_derived(tenant_id)}
+
+
+def refresh_derived(tenant_id: str) -> dict:
+    """A base da empresa mudou: atualiza tudo o que é derivado dela (ADR 0002, INC-03).
+
+    Primeiro o índice (inclusive a remoção de trechos de documentos que deixaram de existir), depois
+    as respostas guardadas da empresa, que foram geradas com a versão anterior da base.
+    """
+    with telemetry.tracer.start_as_current_span("knowledge.refresh_derived") as span:
+        span.set_attribute("app.tenant_id", tenant_id)
+        summary = knowledge.reindex(tenant_id)
+        invalidated = cache.invalidate_tenant(tenant_id)
+        span.set_attribute("app.reindex.removed", summary["removed"])
+        span.set_attribute("app.reindex.indexed", summary["indexed"])
+        span.set_attribute("app.cache.invalidated", invalidated)
+    return {"reindex": summary, "cache_invalidated": invalidated}
