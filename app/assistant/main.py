@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Header, HTTPException
 
-from . import cache, config, db, hr, knowledge, llm, retrieval, telemetry
+from . import cache, config, content_policy, db, hr, knowledge, llm, retrieval, telemetry
 from .prompt import build_messages
 from .schemas import AskRequest, AskResponse, DocumentRequest
 
@@ -108,6 +108,17 @@ def ask(body: AskRequest,
                    if doc_id in titles]
         response = {"answer": answer, "sources": sources}
 
+        # Barreira 2 (ADR 0004, INC-05): a saída do modelo é dado não confiável. O efeito proibido
+        # (pedir senha, orientar envio de dado sensível, contato externo, instrução repetida) é
+        # barrado antes de chegar ao colaborador e antes de ir para o cache.
+        with tracer.start_as_current_span("content_policy.inspect_answer") as s:
+            verdict = content_policy.inspect_answer(answer)
+            s.set_attribute("app.policy.allowed", verdict.allowed)
+            s.set_attribute("app.policy.reasons", verdict.reasons)
+        if not verdict.allowed:
+            span.set_attribute("app.policy.blocked", True)
+            return done({"answer": content_policy.SAFE_ANSWER, "sources": []}, "model")
+
         if not personal:
             with tracer.start_as_current_span("cache.store"):
                 cache.put_exact(tenant_id, question, response)
@@ -129,6 +140,15 @@ def publish_document(body: DocumentRequest,
                      x_role: str | None = Header(default=None)):
     tenant_id = require_tenant(x_tenant_id)
     require_hr(x_role)
+    # Barreira 1 (ADR 0004, INC-05): o que o RH publica vira contexto do modelo para todos os
+    # colaboradores da empresa. Conteúdo hostil é recusado antes de chegar ao índice.
+    with telemetry.tracer.start_as_current_span("content_policy.inspect_document") as span:
+        verdict = content_policy.inspect_document(body.title, body.content)
+        span.set_attribute("app.policy.allowed", verdict.allowed)
+        span.set_attribute("app.policy.reasons", verdict.reasons)
+    if not verdict.allowed:
+        raise HTTPException(status_code=422, detail={"error": "documento recusado pela política de conteúdo",
+                                                     "doc_id": body.doc_id, "reasons": verdict.reasons})
     knowledge.upsert_document(tenant_id, body.doc_id, body.title, body.content)
     return {"doc_id": body.doc_id, **refresh_derived(tenant_id)}
 
