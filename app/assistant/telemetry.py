@@ -1,4 +1,14 @@
-"""Traces da aplicação, exportados por OTLP/HTTP."""
+"""Traces da aplicação, exportados por OTLP/HTTP para o OpenTelemetry Collector (ADR 0005).
+
+Política de captura de conteúdo, decidida num ponto só (config.CAPTURE_CONTENT, derivado de APP_ENV):
+- production (ou qualquer valor desconhecido): nenhum conteúdo no trace: nem pergunta, nem mensagens
+  enviadas ao modelo, nem resposta. Só metadados (empresa, origem, modelo, tokens, ids de documentos).
+- development: as mensagens enviadas ao modelo (system e user), a pergunta e a resposta vão para o
+  trace, para o suporte investigar.
+Em qualquer ambiente, o Collector redige CPF e salário antes de exportar.
+"""
+
+import json
 
 from opentelemetry import trace
 from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
@@ -19,3 +29,12 @@ def setup() -> None:
 
 
 tracer = trace.get_tracer("assistant")
+
+
+def set_content(span: trace.Span, key: str, value) -> None:
+    """Único caminho para pôr conteúdo (texto de pergunta, prompt, resposta) num span."""
+    if not config.CAPTURE_CONTENT:
+        return
+    if not isinstance(value, str):
+        value = json.dumps(value, ensure_ascii=False)
+    span.set_attribute(key, value)

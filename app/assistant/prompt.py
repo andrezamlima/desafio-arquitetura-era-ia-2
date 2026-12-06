@@ -69,11 +69,11 @@ def system_prompt() -> str:
 
 
 def employee_block(employee: dict) -> str:
+    # Minimização (INC-06, ADR 0005): CPF e salário não vão ao modelo. Nenhuma pergunta suportada
+    # precisa deles, e o que não entra no prompt não vaza para o trace, o cache nem a resposta.
     return (
         "[source: colaborador]\n"
         f"Nome: {employee['name']}\n"
-        f"CPF: {employee['cpf']}\n"
-        f"Salário: {employee['salary']}\n"
         f"Saldo de férias disponível: {employee['vacation_days']} dias.\n"
         f"Benefícios ativos: {', '.join(employee['benefits'])}.\n"
     )
