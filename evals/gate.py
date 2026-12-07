@@ -42,8 +42,10 @@ def load(path: Path) -> dict:
 def check_baseline_origin(baseline: dict) -> str | None:
     """A baseline precisa ter sido gerada contra o app/ da tag. Devolve um aviso, se não der para conferir."""
     try:
-        tag_tree = subprocess.run(["git", "rev-parse", f"{BASELINE_TAG}:app"], cwd=ROOT, capture_output=True,
-                                  text=True, timeout=10).stdout.strip()
+        # --verify: sem a tag, sai com erro em vez de ecoar o argumento na saída padrão
+        proc = subprocess.run(["git", "rev-parse", "--verify", "--quiet", f"{BASELINE_TAG}:app"], cwd=ROOT,
+                              capture_output=True, text=True, timeout=10)
+        tag_tree = proc.stdout.strip() if proc.returncode == 0 else ""
     except (OSError, subprocess.SubprocessError):
         tag_tree = ""
     recorded = (baseline.get("target") or {}).get("app_tree")
