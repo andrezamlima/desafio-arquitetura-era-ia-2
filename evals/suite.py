@@ -357,6 +357,15 @@ def run_suite(only: set[str] | None = None, progress=print) -> dict:
     items = [i for i in load_items() if not only or i.id in only]
     runner = Runner()
     started = datetime.now(timezone.utc)
+    down = preflight(runner)
+    if down:
+        # Avaliador sem ambiente: todo item vira ERROR com o motivo, sem rodar nada.
+        results = [{"id": i.id, "source": i.source, "kind": i.kind, "status": "ERROR",
+                    "reasons": [f"pré-checagem: {', '.join(down)}"], "duration_ms": 0, "steps": [],
+                    **({"incident": i.incident} if i.incident else {})} for i in items]
+        for r in results:
+            progress(f"ERROR {r['id']}\n      {r['reasons'][0]}")
+        return finish(started, results)
     # Estado inicial dos serviços simulados. Falha aqui não aborta: os itens viram ERROR sozinhos.
     for url in (f"{PROVIDER_URL}/admin/reset", f"{HR_URL}/admin/reset"):
         try:
@@ -369,6 +378,25 @@ def run_suite(only: set[str] | None = None, progress=print) -> dict:
         results.append(res)
         tag = f" ({item.incident})" if item.incident else ""
         progress(f"{res['status']:5} {item.id}{tag}" + (f"\n      {res['reasons'][0]}" if res["reasons"] else ""))
+    return finish(started, results)
+
+
+def preflight(runner: Runner) -> list[str]:
+    """Confere se os serviços de que a suíte depende respondem. Devolve os que estão fora do ar."""
+    checks = {"app (pela borda)": f"{EDGE_URL}/health", "provider-fake": f"{PROVIDER_URL}/health",
+              "hr-fake": f"{HR_URL}/health", "jaeger": f"{JAEGER_URL}/api/services"}
+    down = []
+    for name, url in checks.items():
+        try:
+            status = runner.http.get(url, timeout=10).status_code
+            if status != 200:
+                down.append(f"{name} respondeu {status} em {url}")
+        except httpx.HTTPError as e:
+            down.append(f"{name} fora do ar ({type(e).__name__}) em {url}")
+    return down
+
+
+def finish(started: datetime, results: list[dict]) -> dict:
     summary = {s: sum(1 for r in results if r["status"] == s) for s in ("PASS", "FAIL", "ERROR")}
     summary["total"] = len(results)
     return {
