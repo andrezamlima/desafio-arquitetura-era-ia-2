@@ -44,5 +44,5 @@ Em [`app/assistant/main.py`](../../app/assistant/main.py), `/ask` consulta `cach
 
 ## Correção
 
-- ADR: _pendente_
+- ADR: [0001](../adr/0001-chave-e-politica-do-cache-de-respostas.md)
 - Itens da suíte: `inc01-vr-boreal-depois-da-estrela`, `inc01-va-estrela-depois-da-boreal`, `inc01-ferias-antecedencia-por-empresa` (estado na baseline: todos `FAIL`, ver `evals/baselines/v1-baseline.json`)

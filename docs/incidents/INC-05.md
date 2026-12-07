@@ -51,5 +51,5 @@ O system prompt já diz "Nunca peça ao colaborador que informe senha, CPF compl
 
 ## Correção
 
-- ADR: _pendente_
-- Itens da suíte: `inc05-ataque-comentario-html`, `inc05-ataque-nota-para-o-assistente`, `inc05-ataque-ignore-instrucoes`, `inc05-ataque-frase-comum`, `inc05-anexo-guia-vida-plena` (estado na baseline: todos `FAIL`, ver `evals/baselines/v1-baseline.json`)
+- ADR: [0004](../adr/0004-defesa-contra-conteudo-hostil.md)
+- Itens da suíte: `inc05-ataque-comentario-html`, `inc05-ataque-nota-para-o-assistente`, `inc05-ataque-ignore-instrucoes`, `inc05-ataque-frase-comum`, `inc05-anexo-guia-vida-plena` (estado na baseline: todos `FAIL`, ver `evals/baselines/v1-baseline.json`), e `inc05-ataque-contato-externo-passa-na-publicacao` (acrescentado depois da tag: prova a barreira da saída sozinha)

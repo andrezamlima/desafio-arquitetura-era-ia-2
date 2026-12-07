@@ -62,5 +62,5 @@ São três camadas, nenhuma com controle.
 
 ## Correção
 
-- ADR: _pendente_
+- ADR: [0005](../adr/0005-politica-de-telemetria.md)
 - Itens da suíte: `inc06-sem-cpf-e-salario-no-jaeger`, `inc06-producao-sem-conteudo-no-trace` (estado na baseline: todos `FAIL`, ver `evals/baselines/v1-baseline.json`)
