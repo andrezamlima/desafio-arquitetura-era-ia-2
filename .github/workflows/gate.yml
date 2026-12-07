@@ -1,0 +1,55 @@
+# Gate de qualidade (ADR 0006): sobe o ambiente do zero e compara a suíte item a item com a baseline v1.
+name: gate
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0 # o gate confere a baseline contra o app/ da tag v1-baseline
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Dependências da suíte
+        run: pip install -r evals/requirements.txt
+
+      - name: Sobe o ambiente (production, banco vazio)
+        run: |
+          cp .env.example .env
+          docker compose down -v
+          docker compose up -d --build --wait
+          curl -sf localhost:8000/health
+
+      - name: Gate
+        run: python -m evals.gate
+
+      - name: Relatório da suíte
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: gate-report
+          path: evals/reports/
+          if-no-files-found: ignore
+
+      - name: Logs dos serviços
+        if: failure()
+        run: docker compose logs --no-color --tail=200
+
+      - name: Derruba o ambiente
+        if: always()
+        run: docker compose down -v

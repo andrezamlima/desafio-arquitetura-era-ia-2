@@ -1,0 +1,57 @@
+# OpenTelemetry Collector da Vereda RH (ADR 0005).
+# A aplicação exporta só para cá; só o Collector exporta para o backend (Jaeger).
+# A redação de CPF e salário roda aqui, em qualquer ambiente, antes de qualquer exportação:
+# é a última barreira e protege também do que alguém capturar por engano na aplicação.
+
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+      grpc:
+        endpoint: 0.0.0.0:4317
+
+processors:
+  # Dado pessoal fora da telemetria. Três camadas:
+  # 1. atributos cujo nome indica CPF ou salário são removidos inteiros;
+  # 2. qualquer CPF no formato 000.000.000-00, em qualquer atributo, vira [CPF REDIGIDO];
+  # 3. valor em reais rotulado como salário ("Salário: R$ 4.850,00", "salary": "R$ 4.850,00") vira [SALARIO REDIGIDO].
+  # Vale para atributos de resource, de span e de eventos de span.
+  transform/redact_pii:
+    error_mode: ignore
+    trace_statements:
+      - context: resource
+        statements:
+          - 'delete_matching_keys(attributes, "(?i).*(cpf|salary|salario|salário).*")'
+          - 'replace_all_patterns(attributes, "value", "\\d{3}\\.\\d{3}\\.\\d{3}-\\d{2}", "[CPF REDIGIDO]")'
+      - context: span
+        statements:
+          - 'delete_matching_keys(attributes, "(?i).*(cpf|salary|salario|salário).*")'
+          - 'replace_all_patterns(attributes, "value", "\\d{3}\\.\\d{3}\\.\\d{3}-\\d{2}", "[CPF REDIGIDO]")'
+          - 'replace_all_patterns(attributes, "value", "(?i)(sal[aá]rio|salary)([^0-9R]{0,6})R\\$\\s*[0-9][0-9.]*,[0-9]{2}", "$${1}$${2}[SALARIO REDIGIDO]")'
+      - context: spanevent
+        statements:
+          - 'delete_matching_keys(attributes, "(?i).*(cpf|salary|salario|salário).*")'
+          - 'replace_all_patterns(attributes, "value", "\\d{3}\\.\\d{3}\\.\\d{3}-\\d{2}", "[CPF REDIGIDO]")'
+          - 'replace_all_patterns(attributes, "value", "(?i)(sal[aá]rio|salary)([^0-9R]{0,6})R\\$\\s*[0-9][0-9.]*,[0-9]{2}", "$${1}$${2}[SALARIO REDIGIDO]")'
+
+  batch:
+    timeout: 1s
+
+exporters:
+  otlp/jaeger:
+    endpoint: jaeger:4317
+    tls:
+      insecure: true
+
+extensions:
+  health_check:
+    endpoint: 0.0.0.0:13133
+
+service:
+  extensions: [health_check]
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [transform/redact_pii, batch]
+      exporters: [otlp/jaeger]
