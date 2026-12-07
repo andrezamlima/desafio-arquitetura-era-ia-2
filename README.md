@@ -174,8 +174,8 @@ O relatório é um JSON por execução, em `evals/reports/<timestamp>.json` e no
 
 [`.github/workflows/gate.yml`](.github/workflows/gate.yml) roda em todo push e pull request: sobe o compose do zero, roda o gate e publica o relatório.
 
-- Execução **aprovada** na `main`: _(link preenchido após o merge na `main`)_
-- Execução **reprovada** por uma correção desfeita de propósito (PR que remove a empresa da chave do cache, desfazendo a correção do INC-01): _(link preenchido após abrir o PR)_
+- Execução **aprovada** na `main` (merge do PR #1): https://github.com/andrezamlima/desafio-arquitetura-era-ia-2/actions/runs/47833666113
+- Execução **reprovada** por uma correção desfeita de propósito: a branch [`demo/reverte-inc01`](https://github.com/andrezamlima/desafio-arquitetura-era-ia-2/tree/demo/reverte-inc01) tira a empresa da chave e do filtro do cache em `app/assistant/cache.py`, desfazendo a correção do INC-01, e o gate reprova com `3 R2 incidente/ataque falhando` (os três itens `inc01-*`, com os outros 30 passando): https://github.com/andrezamlima/desafio-arquitetura-era-ia-2/actions/runs/47834396039
 
 ## Mapa de decisões
 
